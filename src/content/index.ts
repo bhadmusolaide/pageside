@@ -25,6 +25,7 @@ import {
 } from '../lib/vaultProfile';
 import { findValueForField } from './autoFill';
 import { fingerprintFieldValue } from '../lib/recovery';
+import { collectLinkedInJobListings } from '../lib/linkedinJobs';
 import {
   initToolbar, onToolbarButton, hideToolbar, destroyToolbar,
   highlightField, unhighlightField, clearHighlights,
@@ -1630,6 +1631,16 @@ chrome.runtime.onMessage.addListener((
   sendResponse: (response: unknown) => void
 ) => {
   switch (msg.type) {
+    case 'get_linkedin_jobs':
+      void collectLinkedInJobListings(document)
+        .then(result => {
+          sendResponse({ type: 'linkedin_jobs', ...result } satisfies ContentResponse);
+        })
+        .catch(error => {
+          handleError(error);
+          sendResponse({ type: 'linkedin_jobs', listings: [], error: 'scan_failed' } satisfies ContentResponse);
+        });
+      return true;
     case 'scan_page':
       run(scanPage().then(() => sendResponse({ ok: true })));
       return true;

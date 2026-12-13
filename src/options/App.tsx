@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { VaultManager } from './VaultManager';
 import { Settings } from './Settings';
 import { Profiles } from './Profiles';
 import { History } from './History';
+import { JobSearch } from './JobSearch';
 import type { OptionsTab } from '../lib/messaging';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { getUiLocale, subscribeLocale, t } from '../lib/i18n';
@@ -13,11 +14,13 @@ const TABS: Array<{ id: Tab; labelKey: string }> = [
   { id: 'vault', labelKey: 'tabs.vault' },
   { id: 'profiles', labelKey: 'tabs.profiles' },
   { id: 'history', labelKey: 'tabs.history' },
+  { id: 'job-search', labelKey: 'tabs.jobSearch' },
   { id: 'settings', labelKey: 'tabs.settings' },
 ];
 
 function isOptionsTab(value: unknown): value is Tab {
-  return value === 'vault' || value === 'profiles' || value === 'history' || value === 'settings';
+  return value === 'vault' || value === 'profiles' || value === 'history' ||
+    value === 'job-search' || value === 'settings';
 }
 
 function tabFromHash(): Tab | null {
@@ -28,9 +31,15 @@ function tabFromHash(): Tab | null {
 export function App() {
   const locale = useSyncExternalStore(subscribeLocale, getUiLocale, getUiLocale);
   const [activeTab, setActiveTab] = useState<Tab>('vault');
-  const [settingsDirty, setSettingsDirty] = useState(false);
+  const [dirtyTabs, setDirtyTabs] = useState<Partial<Record<Tab, boolean>>>({});
   const [pendingTab, setPendingTab] = useState<Tab | null>(null);
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const onSettingsDirtyChange = useCallback((dirty: boolean) => {
+    setDirtyTabs(previous => ({ ...previous, settings: dirty }));
+  }, []);
+  const onJobSearchDirtyChange = useCallback((dirty: boolean) => {
+    setDirtyTabs(previous => ({ ...previous, 'job-search': dirty }));
+  }, []);
 
   useEffect(() => {
     document.title = t('options.documentTitle');
@@ -72,7 +81,7 @@ export function App() {
 
   function requestTab(tab: Tab): void {
     if (tab === activeTab) return;
-    if (activeTab === 'settings' && settingsDirty) {
+    if (dirtyTabs[activeTab]) {
       setPendingTab(tab);
       return;
     }
@@ -80,9 +89,9 @@ export function App() {
     window.location.hash = tab;
   }
 
-  function discardSettingsAndSwitch(): void {
+  function discardChangesAndSwitch(): void {
     if (!pendingTab) return;
-    setSettingsDirty(false);
+    setDirtyTabs(previous => ({ ...previous, [activeTab]: false }));
     setActiveTab(pendingTab);
     window.location.hash = pendingTab;
     setPendingTab(null);
@@ -97,7 +106,7 @@ export function App() {
     if (nextIndex === null) return;
     event.preventDefault();
     const next = TABS[nextIndex].id;
-    const blocked = activeTab === 'settings' && settingsDirty;
+    const blocked = Boolean(dirtyTabs[activeTab]);
     requestTab(next);
     if (!blocked) tabRefs.current[next]?.focus();
   }
@@ -124,7 +133,7 @@ export function App() {
             </p>
             <button
               className="px-3 py-2 text-sm font-medium rounded bg-amber-700 text-white hover:bg-amber-800"
-              onClick={discardSettingsAndSwitch}
+              onClick={discardChangesAndSwitch}
             >
               {t('options.discardAndSwitch')}
             </button>
@@ -174,7 +183,8 @@ export function App() {
         {activeTab === 'vault' && <VaultManager />}
         {activeTab === 'profiles' && <Profiles />}
         {activeTab === 'history' && <History />}
-        {activeTab === 'settings' && <Settings onDirtyChange={setSettingsDirty} />}
+        {activeTab === 'job-search' && <JobSearch onDirtyChange={onJobSearchDirtyChange} />}
+        {activeTab === 'settings' && <Settings onDirtyChange={onSettingsDirtyChange} />}
       </main>
     </div>
   );

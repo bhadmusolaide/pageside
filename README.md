@@ -11,6 +11,7 @@ A Manifest V3 Chrome extension that reads the current page, detects form questio
 - Streams answers with tone revisions, inline editing, history reuse, and NEEDS INPUT flagging
 - Requires explicit approval before writing to the page, with batch confirmation and undo
 - Supports OpenRouter, Anthropic, OpenAI, Grok (xAI), and Groq
+- Reads visible LinkedIn job cards on request, ranks them against locally stored search criteria, and saves selected roles to a local shortlist
 - Localizes the complete options experience in English and Spanish; unsupported interface locales fall back to English
 - Keeps all vault, history, and settings data in the browser
 
@@ -63,8 +64,19 @@ npm run dev
 4. Set the **Model**. The field loads the provider's catalog and filters as you type; you can also paste any model ID manually.
 5. Click **Test API Key** to verify the configuration
 6. Go to the **Vault** tab and add your resume, portfolio, notes, and tone samples. The add/edit form accepts pasted text or a locally imported PDF, DOCX, TXT, or Markdown file.
-7. Open an application form, click the extension icon to open the side panel, then click **Enable on this site** and grant permission. Access is requested per site at runtime; the extension does not run on sites you have not enabled.
-8. Click **Scan Page** in the side panel (or the floating **PS** toolbar on the page), then click a highlighted field to draft an answer.
+7. Optionally open **Job Search** and save role keywords, locations, must-haves, deal-breakers, and preferences for a future listing shortlist.
+8. Open an application form, click the extension icon to open the side panel, then click **Enable on this site** and grant permission. Access is requested per site at runtime; the extension does not run on sites you have not enabled.
+9. Click **Scan Page** in the side panel (or the floating **PS** toolbar on the page), then click a highlighted field to draft an answer.
+
+## Job Search Profile
+
+- **Options → Job Search** stores search criteria locally in the current browser profile. Multiple entries can be entered on separate lines, commas, or semicolons.
+- The scoring foundation is deterministic and explainable: role keywords (40%), locations (25%), must-have criteria (25%), and preferences (10%); role and location entries are alternatives, and matching a deal-breaker sets fit to zero.
+- Open a LinkedIn jobs search, enable Pageside for that site, and choose **Jobs → Review visible results**. The explicit review action scans the current results page across content-script frames and open shadow roots, then scrolls a detected results-list container in bounded steps to collect up to 500 rendered job cards. It deduplicates listings and restores the original scroll position. The side panel sorts collected cards by fit and reports link/card/frame/shadow-root counts for troubleshooting. LinkedIn paginates results; click **Next** yourself and review again for another page. Pageside does not click pagination, apply, or submit.
+- Results show matched and missing criteria, evidence completeness, and a fit score. Fit only measures matches to your stated search criteria; it does not analyze your vault, assess qualifications, or predict hiring.
+- Save roles to the local shortlist to revisit them. The shortlist is capped at 500 listings; removing a listing can be undone.
+- Search criteria and saved listings remain in this browser profile and are not sent to an AI provider. Clear them with other profile data in **Options → Settings → Local data & privacy**.
+- Wellfound support and on-request vault-grounded role analysis/drafting are not implemented yet. No application is submitted or automatically filled from the Jobs view.
 
 ## Answer Generation
 
@@ -75,6 +87,7 @@ npm run dev
 - **NEEDS INPUT flagging**: missing specific facts are flagged individually in red and stripped from the text on insert. Paragraph breaks and line formatting are preserved in drafts, cover letters, video scripts, and inserted text
 - **Answer history**: accepted answers are saved to IndexedDB; similar past questions feed future generations as context, and near-identical ones are reused directly with a "From history" badge
 - **Vault-first drafts**: a vault note whose title matches the question is offered directly with a "From vault" badge, without an LLM call
+- **Humanized style**: generation prompts reject common AI tells (staged openers, one-line closers, inflated significance, sales language, forced triads, avoiding is/are/has), and a deterministic local pass removes any that slip through: chatbot residue, staged openers, knowledge-limit disclaimers, decorative emoji/arrows, em/en dashes, curly quotes, and markdown. Drafts and chat replies use this pass; chat keeps short bullet lists. A matched tone sample overrides the style rules so the draft sounds like you
 
 ## Chat
 
@@ -82,6 +95,7 @@ npm run dev
 - Chat answers free-form questions with the same local vault retrieval and provider streaming as drafts
 - Replies use the current page context (company, role, job description) when site access is enabled, and fall back to the active tab's title and URL otherwise, so chat works on sites you have not enabled
 - Each reply lists the vault sources it used and shows token/cost usage; replies can be stopped and the conversation can be cleared
+- Chat replies get the same deterministic AI-tell cleanup as drafts, while keeping short bullet lists
 - By default, chat stays in the side panel session and is not saved. Optional session recovery stores drafts and chat in local extension storage and restores them for the same page. Recovered answers are never approved automatically; drafts whose field identity, selector, or current value changed must be explicitly reviewed before insertion. Disabling recovery clears saved sessions.
 
 ## Local Data & Privacy

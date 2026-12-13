@@ -214,6 +214,7 @@ export function Settings({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) =
           type: 'list_models',
           provider: settings.provider,
           apiKey: settings.apiKey.trim() || undefined,
+          bypassCache: true,
         });
         if (response?.type === 'model_list') {
           fetched = Array.isArray(response.models) ? response.models : [];
@@ -670,7 +671,9 @@ function LocalDataControls({
         settings: Object.keys(storage).filter(key => settingKeys.has(key)).length,
         profiles: siteProfiles.length +
           vaultProfiles.filter(profile => profile.id !== 'default').length +
-          profileOverrides.length,
+          profileOverrides.length +
+          (storage['sr-job-search-profile'] ? 1 : 0) +
+          (Array.isArray(storage['sr-job-shortlist']) ? (storage['sr-job-shortlist'] as unknown[]).length : 0),
       });
       setRecoveryEnabled(storage[RECOVERY_ENABLED_KEY] === true);
     } catch (error) {
@@ -715,6 +718,8 @@ function LocalDataControls({
           'sr-vault-profiles',
           'sr-active-vault-profile',
           'sr-vault-profile-overrides',
+          'sr-job-search-profile',
+          'sr-job-shortlist',
         ]);
       }
       const messageKeys: Record<DataCategory, string> = {

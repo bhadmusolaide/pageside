@@ -182,7 +182,7 @@ async function handleListModels(
   const apiKey = (request.apiKey ?? '').trim();
   const cacheKey = `${provider}:${config.modelsRequireKey ? (apiKey ? 'auth' : 'anon') : 'public'}`;
   const cached = modelCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < MODEL_CACHE_MS) {
+  if (!request.bypassCache && cached && Date.now() - cached.at < MODEL_CACHE_MS) {
     sendResponse({ type: 'model_list', provider, models: cached.models });
     return;
   }

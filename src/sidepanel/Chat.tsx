@@ -5,6 +5,7 @@ import type { VaultItem } from '../lib/vault';
 import type { RetrievalMode } from '../lib/retrieval';
 import { extractSourceExcerpt, selectRelevantVaultItems } from '../lib/promptBuilder';
 import { buildChatSystemPrompt, buildChatUserPrompt } from '../lib/chatPrompt';
+import { sanitizeChatStyle } from '../lib/answerText';
 import {
   clampContextBudget,
   estimateTokens,
@@ -150,11 +151,13 @@ export function Chat({
       requestIdRef.current = null;
       setStreaming(false);
       const id = assistantIdRef.current;
+      const answer = event.answer.trim();
+      const cleanAnswer = sanitizeChatStyle(answer) || answer;
       setMessages(prev => prev.map(item =>
         item.id === id
           ? {
               ...item,
-              text: event.answer.trim(),
+              text: cleanAnswer,
               sources: event.sources ?? [],
               usage: event.usage,
               pending: false,

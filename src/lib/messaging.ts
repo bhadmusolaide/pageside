@@ -2,6 +2,7 @@ import type { VaultItem } from './vault';
 import type { HistoryAnswer } from './history';
 import type { DetectedField, PageContext } from './fieldDetector';
 import type { GenerationUsage } from './usage';
+import type { LinkedInJobListing, LinkedInJobsDiagnostics, LinkedInJobsError } from './linkedinJobs';
 export type { GenerationUsage } from './usage';
 
 export interface AnswerSource {
@@ -11,7 +12,7 @@ export interface AnswerSource {
   excerpt?: string;
 }
 
-export type OptionsTab = 'vault' | 'profiles' | 'history' | 'settings';
+export type OptionsTab = 'vault' | 'profiles' | 'history' | 'job-search' | 'settings';
 
 export type FieldErrorCode =
   | 'bad_key'
@@ -106,6 +107,8 @@ export interface ListModelsRequest {
   type: 'list_models';
   provider: string;
   apiKey?: string;
+  /** Skip the background cache and fetch the provider catalog fresh. */
+  bypassCache?: boolean;
 }
 
 export interface ModelListResponse {
@@ -306,6 +309,7 @@ export type SidePanelEvent =
     };
 
 export type ContentRequest =
+  | { type: 'get_linkedin_jobs' }
   | { type: 'scan_page' }
   | { type: 'get_panel_state' }
   | { type: 'answer_field'; fieldId: string }
@@ -346,6 +350,12 @@ export type ContentRequest =
   | { type: 'generate_document'; kind: 'cover_letter' | 'video_script' };
 
 export type ContentResponse =
+  | {
+      type: 'linkedin_jobs';
+      listings: LinkedInJobListing[];
+      error?: LinkedInJobsError;
+      diagnostics?: LinkedInJobsDiagnostics;
+    }
   | {
       type: 'panel_state';
       questions: PanelFieldInfo[];

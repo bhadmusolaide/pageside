@@ -24,6 +24,7 @@ import {
   type RecoveredDraft,
 } from '../lib/recovery';
 import { Chat } from './Chat';
+import { JobSearchResults } from './JobSearchResults';
 
 interface PanelItem extends PanelFieldInfo {
   frameId: number;
@@ -187,7 +188,7 @@ async function injectTemporarily(tabId: number): Promise<boolean> {
 
 export function App() {
   useSyncExternalStore(subscribeLocale, getUiLocale, getUiLocale);
-  const [view, setView] = useState<'questions' | 'chat'>('questions');
+  const [view, setView] = useState<'questions' | 'chat' | 'jobs'>('questions');
   const [questions, setQuestions] = useState<PanelItem[]>([]);
   const [recoveryEnabled, setRecoveryEnabled] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(false);
@@ -723,6 +724,13 @@ export function App() {
           >
             {t('panel.chat')}
           </button>
+          <button
+            className={`flex-1 px-2 py-1.5 text-xs font-medium rounded ${view === 'jobs' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+            aria-pressed={view === 'jobs'}
+            onClick={() => setView('jobs')}
+          >
+            {t('panel.jobs')}
+          </button>
         </div>
         <p className="text-xs text-gray-600" aria-live="polite">{t('panel.detected')}{questions.length > 0 ? ` · ${questions.length}` : ''}</p>
         <label className="mt-1 flex items-start gap-2 text-xs text-gray-700">
@@ -921,6 +929,15 @@ export function App() {
           recoveryEnabled={recoveryEnabled}
           onUsage={addUsage}
           active={view === 'chat'}
+        />
+      </div>
+      <div className={view === 'jobs' ? 'flex-1 min-h-0 flex flex-col' : 'hidden'}>
+        <JobSearchResults
+          active={view === 'jobs'}
+          needsEnable={needsEnable}
+          enabling={enabling}
+          onEnable={handleEnable}
+          onOpenProfile={() => void openOptionsTab('job-search')}
         />
       </div>
     </div>
